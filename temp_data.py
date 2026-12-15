@@ -35,17 +35,40 @@ import time
 import bpy
 from bpy.props import EnumProperty, IntProperty
 from bpy.types import Operator, Panel
+from bpy.app.translations import pgettext_iface as iface_
 
 from . import utils
 
 # 允许清理的后缀白名单：中转产生的数据文件
 TEMP_SUFFIXES = (".goz", ".ztl", ".ztn", ".bmp")
 
-# 清理范围选项
+# 交换目录的固定内部标识（显示层再按语言翻译）
+EXCHANGE_LABEL = "Exchange Directory"
+
+
+# 枚举项使用静态列表，在翻译注册之后于模块导入时求值，
+# 避免动态回调在 Blender 5.x 中显示非 ASCII 乱码。
 SCOPE_ITEMS = [
-    ("BOTH", "交换目录 + GoZBrush", "同时清理两个中转位置"),
-    ("EXCHANGE", "仅交换目录", "只清理 GoZProjects/Default 里的中转文件"),
-    ("GOZBRUSH", "仅 GoZBrush", "只清理 GoZBrush 里的中转文件"),
+    (
+        "BOTH",
+        iface_("Exchange Directory + GoZBrush"),
+        iface_("Clean both temporary locations"),
+    ),
+    (
+        "EXCHANGE",
+        iface_("Exchange Directory Only"),
+        iface_("Only clean temporary files in GoZProjects/Default"),
+    ),
+    (
+        "GOZBRUSH",
+        iface_("GoZBrush Only"),
+        iface_("Only clean temporary files in GoZBrush"),
+    ),
+]
+
+TARGET_ITEMS = [
+    ("EXCHANGE", iface_("Exchange Directory"), "GoZProjects/Default"),
+    ("GOZBRUSH", "GoZBrush", iface_("The GoZBrush directory of ZBrush")),
 ]
 
 # 扫描结果缓存：面板每次重绘直接读这里，避免反复扫描磁盘
@@ -76,7 +99,7 @@ def get_targets():
         exchange_path = bpy.path.abspath(utils.get_project_path())
     except Exception:
         exchange_path = ""
-    targets.append(("交换目录", exchange_path))
+    targets.append((EXCHANGE_LABEL, exchange_path))
 
     try:
         gozbrush_path = os.path.join(utils.get_pixologic_path(), "GoZBrush")
@@ -101,7 +124,7 @@ def _scan_target(label, path):
         "error": "",
     }
     if not info["exists"]:
-        info["error"] = "目录不存在"
+        info["error"] = iface_("Directory not found")
         return info
 
     try:
@@ -145,7 +168,7 @@ def _scope_selected(scope, label):
     if scope == "BOTH":
         return True
     if scope == "EXCHANGE":
-        return label == "交换目录"
+        return label == EXCHANGE_LABEL
     return label == "GoZBrush"
 
 
@@ -206,16 +229,17 @@ def clean_all(min_age_hours=1, scope="BOTH"):
 
 def register_properties():
     bpy.types.Scene.gob_temp_min_age = IntProperty(
-        name="保留时长",
-        description="只清理修改时间早于该时长的临时文件，避免删除正在使用的中转文件",
+        name="Keep Duration",
+        description="Only clean temporary files older than this duration to avoid "
+        "deleting files in use",
         default=1,
         min=0,
         soft_max=168,
         subtype="UNSIGNED",
     )
     bpy.types.Scene.gob_temp_scope = EnumProperty(
-        name="清理范围",
-        description="选择要清理的中转目录",
+        name="Clean Scope",
+        description="Choose which temporary directory to clean",
         items=SCOPE_ITEMS,
         default="BOTH",
     )
@@ -234,8 +258,9 @@ def unregister_properties():
 
 class GOB_OT_temp_scan(Operator):
     bl_idname = "gob.temp_scan"
-    bl_label = "统计中转目录"
-    bl_description = "统计交换目录与 GoZBrush 的占用大小，以及其中可清理的临时文件"
+    bl_label = "Count Temporary Directories"
+    bl_description = "Count the size of the exchange directory and GoZBrush, " \
+        "and the cleanable temporary files"
 
     def execute(self, context):
         targets = scan_all()
@@ -286,8 +311,9 @@ def pending_summary(context):
 
 class GOB_OT_temp_clean(Operator):
     bl_idname = "gob.temp_clean"
-    bl_label = "清理临时文件"
-    bl_description = "删除中转目录中的 .GoZ/.ztl/.ztn/.bmp 临时文件（保留配置与可执行文件）"
+    bl_label = "Clean Temporary Files"
+    bl_description = "Delete .GoZ/.ztl/.ztn/.bmp temporary files in temporary " \
+        "directories (keeps configs and executables)"
     bl_options = {"REGISTER"}
 
     def invoke(self, context, event):
@@ -300,9 +326,13 @@ class GOB_OT_temp_clean(Operator):
     def draw(self, context):
         layout = self.layout
         count, total = pending_summary(context)
-        layout.label(text=f"将删除 {count} 个文件，释放 {format_size(total)}", icon="TRASH")
-        layout.label(text="只删除 .GoZ / .ztl / .ztn / .bmp")
-        layout.label(text="GoZ 配置、GoZ_Config.bak 与可执行文件不受影响")
+        layout.label(
+            text=f"{iface_('Delete')} {count} {iface_('files')}, "
+            f"{iface_('free')} {format_size(total)}",
+            icon="TRASH",
+        )
+        layout.label(text=iface_("Only .GoZ / .ztl / .ztn / .bmp are removed"))
+        layout.label(text=iface_("GoZ config, GoZ_Config.bak and executables are untouched"))
 
     def execute(self, context):
         min_age = getattr(context.scene, "gob_temp_min_age", 1)
@@ -326,25 +356,22 @@ class GOB_OT_temp_clean(Operator):
 
 class GOB_OT_temp_open_folder(Operator):
     bl_idname = "gob.temp_open_folder"
-    bl_label = "打开目录"
-    bl_description = "在系统文件管理器中打开该中转目录"
+    bl_label = "Open Directory"
+    bl_description = "Open this temporary directory in the system file manager"
 
     target: EnumProperty(
-        name="目录",
-        items=[
-            ("EXCHANGE", "交换目录", "GoZProjects/Default"),
-            ("GOZBRUSH", "GoZBrush", "ZBrush 的 GoZBrush 目录"),
-        ],
+        name="Directory",
+        items=TARGET_ITEMS,
         default="EXCHANGE",
     )
 
     def execute(self, context):
         for label, path in get_targets():
-            wanted = "交换目录" if self.target == "EXCHANGE" else "GoZBrush"
+            wanted = EXCHANGE_LABEL if self.target == "EXCHANGE" else "GoZBrush"
             if label != wanted:
                 continue
             if not path or not os.path.isdir(path):
-                self.report({"WARNING"}, f"GoB: 目录不存在：{path}")
+                self.report({"WARNING"}, f"GoB: {iface_('Directory not found')}: {path}")
                 return {"CANCELLED"}
             bpy.ops.wm.path_open(filepath=path)
             return {"FINISHED"}
@@ -363,7 +390,7 @@ class VIEW3D_PT_goB_temp_data(Panel):
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
     bl_category = "GoB"
-    bl_label = "临时数据管理"
+    bl_label = "Temporary Data"
     bl_options = {"DEFAULT_CLOSED"}
 
     def draw(self, context):
@@ -372,46 +399,49 @@ class VIEW3D_PT_goB_temp_data(Panel):
         cache = get_cached_scan()
 
         if not cache["timestamp"]:
-            layout.label(text="尚未统计中转目录", icon="INFO")
+            layout.label(text=iface_("Temporary directories not scanned yet"), icon="INFO")
         else:
             box = layout.box()
             for info in cache["targets"]:
                 col = box.column(align=True)
                 header = col.row()
-                header.label(text=info["label"], icon="FILE_FOLDER")
+                header.label(text=iface_(info["label"]), icon="FILE_FOLDER")
                 if info["error"]:
                     col.label(text=f"  {info['error']}", icon="ERROR")
                     continue
                 size_row = col.row()
-                size_row.label(text=f"  总计 {format_size(info['bytes'])} / {info['files']} 个文件")
+                size_row.label(
+                    text=f"  {iface_('Total')} {format_size(info['bytes'])} / "
+                    f"{info['files']} {iface_('files')}"
+                )
                 if info["temp_bytes"]:
                     size_row.label(
-                        text=f"可清理 {format_size(info['temp_bytes'])}",
+                        text=f"{iface_('Cleanable')} {format_size(info['temp_bytes'])}",
                         icon="TRASH",
                     )
                 else:
-                    size_row.label(text="无临时文件")
+                    size_row.label(text=iface_("No temporary files"))
                 open_row = col.row()
                 open_row.operator(
                     "gob.temp_open_folder",
-                    text="打开",
+                    text=iface_("Open"),
                     icon="FILEBROWSER",
-                ).target = "EXCHANGE" if info["label"] == "交换目录" else "GOZBRUSH"
+                ).target = "EXCHANGE" if info["label"] == EXCHANGE_LABEL else "GOZBRUSH"
 
             if cache["timestamp"]:
                 scanned = time.strftime("%H:%M:%S", time.localtime(cache["timestamp"]))
-                layout.label(text=f"统计时间 {scanned}", icon="TIME")
+                layout.label(text=f"{iface_('Scanned at')} {scanned}", icon="TIME")
 
         row = layout.row(align=True)
-        row.operator("gob.temp_scan", text="统计大小", icon="FILE_REFRESH")
+        row.operator("gob.temp_scan", text=iface_("Scan Size"), icon="FILE_REFRESH")
 
         clean_box = layout.box()
         clean_box.use_property_split = True
         clean_col = clean_box.column(align=True)
-        clean_col.label(text="清理选项：")
-        clean_col.prop(scene, "gob_temp_scope", text="范围")
-        clean_col.prop(scene, "gob_temp_min_age", text="保留时长（小时）")
-        clean_box.operator("gob.temp_clean", text="清理临时文件", icon="TRASH")
+        clean_col.label(text=iface_("Clean Options:"))
+        clean_col.prop(scene, "gob_temp_scope", text=iface_("Scope"))
+        clean_col.prop(scene, "gob_temp_min_age", text=iface_("Keep Duration (Hours)"))
+        clean_box.operator("gob.temp_clean", text=iface_("Clean Temporary Files"), icon="TRASH")
 
 
 classes = (

@@ -2,11 +2,11 @@
 schema_version = "1.0.0"
 id = "gob_speed"
 name = "GoB_Speed"
-# 版本号跟随上游主线（4.5.3）；manifest 的 version 只允许纯 X.Y.Z，
-# 分支标识 "-Speed" 体现在 utils.gob_version() 的版本字符串里（插件名用分支名 GoB_Speed）。
+# 版本号规则：主版本跟随上游主线（如 4.5.3）；manifest 的 version 只允许纯 X.Y.Z，
+# 分支标识与副版本（-Speed.N）体现在 utils.gob_version() 的版本字符串里。
 version = "4.5.3"
 tagline = "ZBrush 与 Blender 桥接，GoB_Speed 分支含 S导入与临时数据管理"
-maintainer = "Daniel Grauer (kromar), Jamie Phipps (Boozebeard) / GoB_Speed 分支"
+maintainer = "Daniel Grauer (kromar), Jamie Phipps (Boozebeard), xieqsei / GoB_Speed 分支"
 type = "add-on"
 tags = ["Import-Export"]
 blender_version_min = "4.2.0"

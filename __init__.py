@@ -22,6 +22,12 @@ import os
 import bpy
 import bpy.utils.previews
 
+from . import translations
+
+# 先注册翻译，使后续模块导入时 iface_() 生成静态 UI 文本（尤其枚举项）
+# 就能拿到当前界面语言，避免动态枚举回调在 Blender 5.x 下显示乱码。
+translations.register()
+
 from . import (gob_export,
                gob_import,
                gob_s_import,
@@ -30,24 +36,33 @@ from . import (gob_export,
                temp_data,
                ui)
 
-# 分支版本标识：分支名为 GoB_Speed，版本号 = 上游版本 + "-Speed" 后缀。
-# manifest 里的 version 必须是纯 X.Y.Z，分支标识只体现在 bl_info 名称、
-# 版本字符串与面板/首选项显示上。
+# 版本号规则（分支约定）：
+#   完整版本 = <主版本>-<分支标识>.<副版本>
+#   * 主版本（4.5.3）跟随上游 GoB 主线，上游发版后才更新；
+#   * 副版本（Speed.N）是本分支自己的修改序号，从 1 开始递增；
+#   * 每次主版本跟随上游更新后，副版本重新从 1 开始计算。
+# 例：4.5.3-Speed.2 表示基于上游 4.5.3 的第 2 次分支修改。
+# manifest 里的 version 必须是纯 X.Y.Z（扩展校验要求），分支标识与副版本
+# 只体现在 bl_info 名称、版本字符串与面板/首选项显示上。
 BRANCH_NAME = "GoB_Speed"
 BRANCH_TAG = "Speed"
+BRANCH_REVISION = 2
 VERSION = (4, 5, 3)
-VERSION_STRING = f"{'.'.join(str(part) for part in VERSION)}-{BRANCH_TAG}"
+VERSION_STRING = (
+    f"{'.'.join(str(part) for part in VERSION)}-{BRANCH_TAG}.{BRANCH_REVISION}"
+)
 
 bl_info = {
     "name": "GoB_Speed",
-    "description": """GoB (for GoBlender) is an unofficial GoZ-like extension, providing a seamless bridge between ZBrush and Blender.
-          Effortlessly transfer your models between ZBrush and Blender with a single click, streamlining your workflow and maximizing efficiency.""",
-    "author": "ODe, JoseConseco, Daniel Grauer (kromar), Jamie Phipps (Boozebeard) / GoB_Speed 分支",
+    "description": """ZBrush 与 Blender 之间的 GoZ 式桥接（GoB 分支版 GoB_Speed）。
+一键在 ZBrush 与 Blender 之间传输模型，简化工作流、提升效率。
+GoB (for GoBlender) is an unofficial GoZ-like extension bridging ZBrush and Blender.""",
+    "author": "ODe, JoseConseco, Daniel Grauer (kromar), Jamie Phipps (Boozebeard), xieqsei / GoB_Speed 分支",
     "version": (4, 5, 3),
     "blender": (4, 00, 0),
     "location": "In the info header / 3D Viewport > Sidebar > GoB",
-    "doc_url": "https://github.com/JoseConseco/GoB/wiki",
-    "tracker_url": "https://github.com/JoseConseco/GoB/issues/new",
+    "doc_url": "https://github.com/xieqsei/GoB_Speed",
+    "tracker_url": "https://github.com/xieqsei/GoB_Speed/issues",
     "category": "Import-Export",
 }
 
@@ -79,6 +94,11 @@ def _scan_temp_data_on_startup():
 
 
 def register():
+    try:
+        translations.register()
+    except Exception as error:
+        print(f"GoB: 翻译注册失败：{error}")
+
     [bpy.utils.register_class(c) for c in classes]
     gob_s_import.register()
     temp_data.register_properties()
@@ -121,3 +141,8 @@ def unregister():
 
     if bpy.app.timers.is_registered(gob_import.run_import_periodically):
         bpy.app.timers.unregister(gob_import.run_import_periodically)
+
+    try:
+        translations.unregister()
+    except Exception as error:
+        print(f"GoB: 翻译注销失败：{error}")

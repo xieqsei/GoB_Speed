@@ -1,18 +1,18 @@
 # ##### BEGIN GPL LICENSE BLOCK #####
 #
-# This program is free software; you can redistribute it and/or
-# modify it under the terms of the GNU General Public License
-# as published by the Free Software Foundation; either version 2
-# of the License, or (at your option) any later version.
+#  This program is free software; you can redistribute it and/or
+#  modify it under the terms of the GNU General Public License
+#  as published by the Free Software Foundation; either version 2
+#  of the License, or (at your option) any later version.
 #
-# This program is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
+#  This program is distributed in the hope that it will be useful,
+#  but WITHOUT ANY WARRANTY; without even the implied warranty of
+#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#  GNU General Public License for more details.
 #
-# You should have received a copy of the GNU General Public License
-# along with this program; if not, write to the Free Software Foundation,
-# Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
+#  You should have received a copy of the GNU General Public License
+#  along with this program; if not, write to the Free Software Foundation,
+#  Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
 #
 # ##### END GPL LICENSE BLOCK #####
 
@@ -25,15 +25,96 @@ import platform
 import bpy
 from bpy.props import BoolProperty, EnumProperty, FloatProperty, StringProperty
 from bpy.types import AddonPreferences
+from bpy.app.translations import pgettext_iface as iface_
 
 from . import paths, ui, utils
 
+REPOSITORY_URL = "https://github.com/xieqsei/GoB_Speed"
+ISSUE_URL = f"{REPOSITORY_URL}/issues"
+AUTHOR_NAMES = (
+    "ODe, JoseConseco, Daniel Grauer (kromar), "
+    "Jamie Phipps (Boozebeard), xieqsei"
+)
+
+# 枚举项使用静态列表：在翻译注册之后于模块导入时求值一次，
+# 避免动态回调在 Blender 5.x 中显示非 ASCII 乱码。
 preferences_tabs = [
-    ("OPTIONS", "选项", ""),
-    ("IMPORT", "导入", ""),
-    ("EXPORT", "导出", ""),
-    ("DEBUG", "调试", ""),
-    ("HELP", "故障排除", ""),
+    ("OPTIONS", iface_("Options"), ""),
+    ("IMPORT", iface_("Import"), ""),
+    ("EXPORT", iface_("Export"), ""),
+    ("DEBUG", iface_("Debug"), ""),
+    ("HELP", iface_("Troubleshooting"), ""),
+]
+
+SCALE_ITEMS = [
+    ("MANUAL", iface_("Manual"), iface_("Scale using a manual factor")),
+    ("BUNITS", iface_("Blender Units"), iface_("Convert scale using Blender units")),
+    ("ZUNITS", iface_("ZBrush Units"), iface_("Scale a single object to ZBrush units")),
+]
+
+REMAP_X_ITEMS = [
+    ("X", "X", iface_("Keep X as X")),
+    ("Y", "Y", iface_("Map X to Y")),
+    ("Z", "Z", iface_("Map X to Z")),
+]
+
+REMAP_Y_ITEMS = [
+    ("X", "X", iface_("Map Y to X")),
+    ("Y", "Y", iface_("Keep Y as Y")),
+    ("Z", "Z", iface_("Map Y to Z")),
+]
+
+REMAP_Z_ITEMS = [
+    ("X", "X", iface_("Map Z to X")),
+    ("Y", "Y", iface_("Map Z to Y")),
+    ("Z", "Z", iface_("Keep Z as Z")),
+]
+
+EXPORT_MODIFIERS_ITEMS = [
+    (
+        "APPLY_EXPORT",
+        iface_("Apply & Export"),
+        iface_("Apply modifiers in Blender then export to ZBrush"),
+    ),
+    (
+        "ONLY_EXPORT",
+        iface_("Export Only"),
+        iface_("Export the modifier result to ZBrush without applying it in Blender"),
+    ),
+    ("IGNORE", iface_("Ignore"), iface_("Do not export modifiers")),
+]
+
+EXPORT_POLYGROUPS_ITEMS = [
+    ("FACE_SETS", iface_("From Face Sets"), iface_("Create polygroups from face sets")),
+    ("MATERIALS", iface_("From Materials"), iface_("Create polygroups from materials")),
+    (
+        "VERTEX_GROUPS",
+        iface_("From Vertex Groups"),
+        iface_("Create polygroups from vertex groups"),
+    ),
+    ("NONE", iface_("None"), iface_("Do not create polygroups")),
+]
+
+EXPORT_MASK_ITEMS = [
+    ("SCULPT_MASK", iface_("From Sculpt Mask"), iface_("Use the sculpt mode mask")),
+    ("VERTEX_GROUP_MASK", iface_("From Vertex Group"), iface_("Use a vertex group as the mask")),
+    ("NONE", iface_("None"), iface_("Do not export the mask")),
+]
+
+IMPORT_MATERIAL_ITEMS = [
+    ("TEXTURES", iface_("From Textures"), iface_("Create material inputs from textures")),
+    ("POLYPAINT", iface_("From Polypaint"), iface_("Create materials from polypaint")),
+    ("POLYGROUPS", iface_("From Polygroups"), iface_("Create materials from polygroups")),
+    ("NONE", iface_("None"), iface_("Do not create extra material inputs")),
+]
+
+IMPORT_METHOD_ITEMS = [
+    (
+        "MANUAL",
+        iface_("Manual"),
+        iface_("Manual mode: press the import button after each send from ZBrush"),
+    ),
+    ("AUTOMATIC", iface_("Automatic"), iface_("Automatic mode")),
 ]
 
 MACOS_PIXOLOGIC_PATH = "/Users/Shared/Pixologic"
@@ -101,48 +182,48 @@ class GoB_Preferences(AddonPreferences):
 
     # GLOBAL
     zbrush_exec: StringProperty(
-        name="ZBrush 路径",
-        description="选择当前系统的 ZBrush 程序。"
-        "\n未指定时将使用系统默认的 .zsc 文件关联程序",
+        name="ZBrush Path",
+        description="Select the ZBrush executable for this system. "
+        "When empty, the system default .zsc association is used.",
         subtype="FILE_PATH",
         default="",
     )
 
     zbrush_exec_macos: StringProperty(
-        name="macOS ZBrush 路径",
-        description="选择 macOS 上的 ZBrush 程序",
+        name="macOS ZBrush Path",
+        description="Select the ZBrush app on macOS",
         subtype="FILE_PATH",
         default="",
     )
     zbrush_exec_windows: StringProperty(
-        name="Windows ZBrush 路径",
-        description="选择 Windows 上的 ZBrush 可执行文件",
+        name="Windows ZBrush Path",
+        description="Select the ZBrush executable on Windows",
         subtype="FILE_PATH",
         default="",
     )
 
     show_macos_paths: BoolProperty(
-        name="显示 macOS 路径",
+        name="Show macOS Paths",
         default=False,
         options={"SKIP_SAVE"},
     )
     show_windows_paths: BoolProperty(
-        name="显示 Windows 路径",
+        name="Show Windows Paths",
         default=True,
         options={"SKIP_SAVE"},
     )
 
     use_pixologic_path: BoolProperty(
-        name="查找 Pixologic 版本",
-        description="启用时优先搜索 Pixologic 版 ZBrush，而不是 Maxon 版，"
-        "\n安装的是 Pixologic 版 ZBrush 时很有用。"
-        "\n如果安装的是 Maxon 版 ZBrush，请关闭此选项",
+        name="Search Pixologic Version",
+        description="Prefer the Pixologic build of ZBrush over the Maxon build "
+        "when searching. Disable this if the Maxon build is installed.",
         default=False,
     )  # Default: False
 
     custom_pixologoc_path: BoolProperty(
-        name="自定义 Pixologic 公共路径",
-        description="自定义 Pixologic 公共路径，ZBrush 在这里存放 GoZ 配置",
+        name="Custom Pixologic Public Path",
+        description="Use a custom Pixologic public path where ZBrush stores its "
+        "GoZ configuration",
         default=False,
     )  # Default: False
 
@@ -154,29 +235,29 @@ class GoB_Preferences(AddonPreferences):
         PATH_GOZ = False
 
     pixologoc_path: StringProperty(
-        name="Pixologic 公共路径",
-        description="设置 Pixologic 公共路径，必须是 ZBrush 可访问的有效文件夹。"
-        "默认位于系统盘 C:\\Users\\Public\\Pixologic",
+        name="Pixologic Public Path",
+        description="Set the Pixologic public path. It must be a valid folder "
+        "ZBrush can access (default C:\\Users\\Public\\Pixologic).",
         subtype="DIR_PATH",
         default=PATH_GOZ,
     )  # Default: PATH_GOZ
 
     pixologoc_path_macos: StringProperty(
-        name="macOS Pixologic 公共路径",
-        description="macOS 上 ZBrush 使用的 Pixologic 公共文件夹",
+        name="macOS Pixologic Public Path",
+        description="The Pixologic public folder used by ZBrush on macOS",
         subtype="DIR_PATH",
         default=MACOS_PIXOLOGIC_PATH,
     )
     pixologoc_path_windows: StringProperty(
-        name="Windows Pixologic 公共路径",
-        description="Windows 上 ZBrush 使用的 Pixologic 公共文件夹",
+        name="Windows Pixologic Public Path",
+        description="The Pixologic public folder used by ZBrush on Windows",
         subtype="DIR_PATH",
         default=WINDOWS_PIXOLOGIC_PATH,
     )
 
     project_path: StringProperty(
-        name="项目路径",
-        description="ZBrush 与 Blender 存放导出内容的文件夹",
+        name="Project Path",
+        description="Folder where ZBrush and Blender exchange exported content",
         subtype="DIR_PATH",
         default=os.path.join(paths.PATH_GOZ, "GoZProjects", "Default/").replace(
             "\\", "/"
@@ -184,41 +265,34 @@ class GoB_Preferences(AddonPreferences):
     )
 
     project_path_macos: StringProperty(
-        name="macOS 项目路径",
-        description="macOS 上 ZBrush 与 Blender 交换文件的文件夹",
+        name="macOS Project Path",
+        description="Folder where ZBrush and Blender exchange files on macOS",
         subtype="DIR_PATH",
         default=MACOS_PROJECT_PATH,
     )
     project_path_windows: StringProperty(
-        name="Windows 项目路径",
-        description="Windows 上 ZBrush 与 Blender 交换文件的文件夹",
+        name="Windows Project Path",
+        description="Folder where ZBrush and Blender exchange files on Windows",
         subtype="DIR_PATH",
         default=WINDOWS_PROJECT_PATH,
     )
 
     clean_project_path: BoolProperty(
-        name="清理项目文件",
-        description="导出前清空项目路径中的中转文件，保持 GoZ 桥接干净、少占 SSD",
+        name="Clean Project Files",
+        description="Clear temporary files in the project path before export to "
+        "keep the GoZ bridge clean and save SSD space",
         default=False,
     )  # Default: False
 
     use_scale: EnumProperty(
-        name="缩放",
-        description="选择 Blender 与 ZBrush 之间的缩放换算方式",
-        items=[
-            ("MANUAL", "手动", "使用手动因子缩放"),
-            (
-                "BUNITS",
-                "Blender 单位",
-                "按 Blender 的单位缩放换算",
-            ),
-            ("ZUNITS", "ZBrush 单位", "把单个对象缩放到 ZBrush 单位"),
-        ],
+        name="Scale",
+        description="Choose how scale is converted between Blender and ZBrush",
+        items=SCALE_ITEMS,
         default="BUNITS",
     )  # Default: BUNITS
     zbrush_scale: FloatProperty(
-        name="ZBrush 缩放",
-        description="目标 ZBrush 缩放",
+        name="ZBrush Scale",
+        description="Target ZBrush scale",
         default=2.0,
         soft_min=0.01,
         min=0.000001,
@@ -228,8 +302,8 @@ class GoB_Preferences(AddonPreferences):
         subtype="FACTOR",
     )
     manual_scale: FloatProperty(
-        name="缩放因子",
-        description="在 ZBrush 中改变缩放",
+        name="Scale Factor",
+        description="Change the scale in ZBrush",
         default=1.0,
         soft_min=0.01,
         min=0.000001,
@@ -239,70 +313,63 @@ class GoB_Preferences(AddonPreferences):
         subtype="FACTOR",
     )
     flip_x_axis: BoolProperty(
-        name="翻转 X 轴",
-        description="翻转 X 轴（在重映射之前）",
+        name="Flip X Axis",
+        description="Flip the X axis (before remapping)",
         default=False,
     )  # Default: False
     flip_y_axis: BoolProperty(
-        name="翻转 Y 轴",
-        description="翻转 Y 轴（在重映射之前）",
+        name="Flip Y Axis",
+        description="Flip the Y axis (before remapping)",
         default=False,
     )  # Default: False
     flip_z_axis: BoolProperty(
-        name="翻转 Z 轴",
-        description="翻转 Z 轴（在重映射之前）",
+        name="Flip Z Axis",
+        description="Flip the Z axis (before remapping)",
         default=False,
     )  # Default: False
 
     # Axis Remapping
     remap_x_axis: EnumProperty(
-        name="重映射 X 轴",
-        description="把 X 轴重映射到其他轴",
-        items=[
-            ("X", "X", "保持 X 为 X"),
-            ("Y", "Y", "把 X 映射到 Y"),
-            ("Z", "Z", "把 X 映射到 Z"),
-        ],
+        name="Remap X Axis",
+        description="Remap the X axis to another axis",
+        items=REMAP_X_ITEMS,
         default="X",
         update=on_x_axis_remap_change
     )  # Default: X
 
     remap_y_axis: EnumProperty(
-        name="重映射 Y 轴",
-        description="把 Y 轴重映射到其他轴",
-        items=[
-            ("X", "X", "把 Y 映射到 X"),
-            ("Y", "Y", "保持 Y 为 Y"),
-            ("Z", "Z", "把 Y 映射到 Z"),
-        ],
+        name="Remap Y Axis",
+        description="Remap the Y axis to another axis",
+        items=REMAP_Y_ITEMS,
         default="Y",
         update=on_y_axis_remap_change
     )  # Default: Y
 
     remap_z_axis: EnumProperty(
-        name="重映射 Z 轴",
-        description="把 Z 轴重映射到其他轴",
-        items=[
-            ("X", "X", "把 Z 映射到 X"),
-            ("Y", "Y", "把 Z 映射到 Y"),
-            ("Z", "Z", "保持 Z 为 Z"),
-        ],
+        name="Remap Z Axis",
+        description="Remap the Z axis to another axis",
+        items=REMAP_Z_ITEMS,
         default="Z",
         update=on_z_axis_remap_change
     )  # Default: Z
+    show_topbar_buttons: BoolProperty(
+        name="Show Top Buttons",
+        description="Show the export/import shortcut buttons in the Blender top bar",
+        default=True,
+    )  # Default: True
     show_button_text: BoolProperty(
-        name="显示按钮文本",
-        description="在导入/导出按钮上显示文字",
+        name="Show Top Button Text",
+        description="Show text on the top bar Import/Export buttons",
         default=True,
     )  # Default: True
     flat_icons: BoolProperty(
-        name="使用扁平图标", description="使用不带颜色的扁平图标", default=True
+        name="Use Flat Icons", description="Use flat icons without color", default=True
     )  # Default: True
 
     export_uv_flip_x: BoolProperty(
-        name="UV 翻转 X", default=False
+        name="UV Flip X", default=False
     )  # Default: False
-    export_uv_flip_y: BoolProperty(name="UV 翻转 Y", default=True)  # Default: True
+    export_uv_flip_y: BoolProperty(name="UV Flip Y", default=True)  # Default: True
 
     """
     texture_format: EnumProperty(
@@ -317,43 +384,22 @@ class GoB_Preferences(AddonPreferences):
 
     # EXPORT
     export_modifiers: EnumProperty(
-        name="修改器",
-        description="修改器处理方式",
-        items=[
-            (
-                "APPLY_EXPORT",
-                "导出并应用",
-                "在 Blender 中应用修改器后导出到 ZBrush",
-            ),
-            (
-                "ONLY_EXPORT",
-                "仅导出",
-                "把修改器结果导出到 ZBrush，但不在 Blender 中应用",
-            ),
-            ("IGNORE", "忽略", "不导出修改器"),
-        ],
+        name="Modifiers",
+        description="Modifier handling",
+        items=EXPORT_MODIFIERS_ITEMS,
         default="ONLY_EXPORT",
     )  # Default: ONLY_EXPORT
 
     export_polygroups: EnumProperty(
-        name="多边形组",
-        description="创建多边形组",
-        items=[
-            ("FACE_SETS", "来自面集", "从面集创建多边形组"),
-            ("MATERIALS", "来自材质", "从材质创建多边形组"),
-            (
-                "VERTEX_GROUPS",
-                "来自顶点组",
-                "从顶点组创建多边形组",
-            ),
-            ("NONE", "无", "不创建多边形组"),
-        ],
+        name="Polygroups",
+        description="Create polygroups",
+        items=EXPORT_POLYGROUPS_ITEMS,
         default="FACE_SETS",
     )  # Default: FACE_SETS
 
     export_weight_threshold: FloatProperty(
-        name="权重阈值",
-        description="只有高于阈值的顶点权重才会转换为多边形组",
+        name="Weight Threshold",
+        description="Only vertex weights above the threshold are converted to polygroups",
         default=0.1,
         soft_min=0.01,
         min=0,
@@ -364,35 +410,28 @@ class GoB_Preferences(AddonPreferences):
     )
 
     export_mask: EnumProperty(
-        name="蒙版",
-        description="蒙版导出方式",
-        items=[
-            (
-                "SCULPT_MASK",
-                "来自雕刻模式蒙版",
-                "使用雕刻模式的蒙版",
-            ),
-            ("VERTEX_GROUP_MASK", "来自顶点组", "使用顶点组作为蒙版"),
-            ("NONE", "无", "不导出蒙版"),
-        ],
+        name="Mask",
+        description="Mask export mode",
+        items=EXPORT_MASK_ITEMS,
         default="SCULPT_MASK",
     )
 
     export_remove_internal_faces: BoolProperty(
-        name="删除内部面",
-        description="删除所有边都被 2 个以上面使用的内部面",
+        name="Remove Internal Faces",
+        description="Remove internal faces whose edges are used by more than 2 faces",
         default=True,
     )  # Default: True
 
     export_merge: BoolProperty(
-        name="合并曲线、曲面、文字与元对象顶点",
-        description="合并 SURFACE、CURVE、FONT、META 类型对象中距离在阈值内的顶点",
+        name="Merge Curve, Surface, Text and Meta Vertices",
+        description="Merge vertices within the threshold in SURFACE, CURVE, FONT "
+        "and META objects",
         default=False,
     )  # Default: False
 
     export_merge_distance: FloatProperty(
-        name="顶点合并阈值",
-        description="顶点合并阈值",
+        name="Vertex Merge Threshold",
+        description="Vertex merge threshold",
         default=0.0001,
         min=0,
         soft_min=0.0001,
@@ -403,15 +442,15 @@ class GoB_Preferences(AddonPreferences):
     )
 
     export_run_zbrush: BoolProperty(
-        name="运行 ZBrush",
-        description="从 Blender 导出后启动 ZBrush",
+        name="Run ZBrush",
+        description="Launch ZBrush after exporting from Blender",
         default=True,
     )  # Default:True
 
     # IMPORT
     import_timer: FloatProperty(
-        name="更新间隔",
-        description="检测 GoZ_ObjectList.txt 变化的时间间隔（秒）",
+        name="Update Interval",
+        description="Interval in seconds to check GoZ_ObjectList.txt for changes",
         default=0.5,
         min=0.1,
         soft_max=2.0,
@@ -421,76 +460,64 @@ class GoB_Preferences(AddonPreferences):
     )
 
     import_material: EnumProperty(
-        name="材质",
-        description="材质创建方式",
-        items=[
-            ("TEXTURES", "来自纹理", "从纹理创建材质输入"),
-            ("POLYPAINT", "来自多边形绘制", "从多边形绘制创建材质"),
-            ("POLYGROUPS", "来自多边形组", "从多边形组创建材质"),
-            ("NONE", "无", "不创建额外的材质输入"),
-        ],
+        name="Material",
+        description="Material creation method",
+        items=IMPORT_MATERIAL_ITEMS,
         default="POLYPAINT",
     )  # Default: POLYPAINT
 
     import_method: EnumProperty(
-        name="导入按钮方式",
-        description="手动模式：每次从 ZBrush 发送模型后都要按一次导入按钮",
-        items=[
-            (
-                "MANUAL",
-                "手动",
-                "手动模式：每次从 ZBrush 发送模型后都要按一次导入按钮",
-            ),
-            ("AUTOMATIC", "自动", "自动模式"),
-        ],
+        name="Import Button Mode",
+        description="Manual mode: press the import button after each send from ZBrush",
+        items=IMPORT_METHOD_ITEMS,
         default="AUTOMATIC",
     )  # Default: AUTOMATIC
 
     import_mask: BoolProperty(
-        name="蒙版", description="把蒙版导入为顶点组", default=True
+        name="Mask", description="Import the mask as a vertex group", default=True
     )  # Default: True
 
     import_uv: BoolProperty(
-        name="UV 贴图", description="从 ZBrush 导入 UV 贴图", default=True
+        name="UV Map", description="Import the UV map from ZBrush", default=True
     )  # Default: True
     import_uv_name: StringProperty(
-        name="UV 贴图", description="设置 UV 贴图名称", default="UVMap"
+        name="UV Map", description="Set the UV map name", default="UVMap"
     )  # Default: UVMap
 
     import_uv_flip_x: BoolProperty(
-        name="UV 翻转 X", default=False
+        name="UV Flip X", default=False
     )  # Default: False
-    import_uv_flip_y: BoolProperty(name="UV 翻转 Y", default=True)  # Default: True
+    import_uv_flip_y: BoolProperty(name="UV Flip Y", default=True)  # Default: True
 
     import_subdiv: BoolProperty(
-        name="细分", description="导入细分级别", default=True
+        name="Subdivision", description="Import subdivision levels", default=True
     )  # Default: True
 
     import_polypaint: BoolProperty(
-        name="多边形绘制", description="把多边形绘制导入为顶点颜色", default=True
+        name="Polypaint", description="Import polypaint as vertex colors", default=True
     )  # Default: True
     import_polypaint_name: StringProperty(
-        name="顶点颜色",
-        description="设置顶点颜色图层名称",
+        name="Vertex Color",
+        description="Set the vertex color layer name",
         default="Col",
     )  # Default: Col
 
     import_polygroups: BoolProperty(
-        name="多边形组", description="导入多边形组数据", default=True
+        name="Polygroups", description="Import polygroup data", default=True
     )  # Default: True
     import_polygroups_to_vertexgroups: BoolProperty(
-        name="多边形组转顶点组",
-        description="把多边形组导入为顶点组",
+        name="Polygroups to Vertex Groups",
+        description="Import polygroups as vertex groups",
         default=False,
     )  # Default: False
     import_polygroups_to_facesets: BoolProperty(
-        name="多边形组转面集",
-        description="把多边形组导入为面集",
+        name="Polygroups to Face Sets",
+        description="Import polygroups as face sets",
         default=True,
     )  # Default: True
 
     import_diffuse_suffix: StringProperty(
-        name="基础颜色", description="设置基础颜色贴图后缀", default="_diff"
+        name="Base Color", description="Set the base color texture suffix", default="_diff"
     )  # Default: _diff
     import_diffuse_colorspace: EnumProperty(
         name="",
@@ -505,8 +532,8 @@ class GoB_Preferences(AddonPreferences):
     )  # Default: sRGB
 
     import_displace_suffix: StringProperty(
-        name="置换贴图",
-        description="设置置换贴图后缀",
+        name="Displacement Map",
+        description="Set the displacement map suffix",
         default="_disp",
     )  # Default: _disp
 
@@ -523,7 +550,7 @@ class GoB_Preferences(AddonPreferences):
     )  # Default: Linear
 
     import_normal_suffix: StringProperty(
-        name="法线贴图", description="设置法线贴图后缀", default="_norm"
+        name="Normal Map", description="Set the normal map suffix", default="_norm"
     )  # Default: _norm
 
     import_normal_colorspace: EnumProperty(
@@ -540,20 +567,20 @@ class GoB_Preferences(AddonPreferences):
 
     # DEBUG
     performance_profiling: BoolProperty(
-        name="调试：性能分析",
-        description="在控制台输出计时信息，启用后会减慢 GoZ 传输速度！",
+        name="Debug: Profiling",
+        description="Print timing info to the console. Slows down GoZ transfer when enabled!",
         default=False,
     )  # Default:False
     debug_output: BoolProperty(
-        name="调试：输出",
-        description="在控制台输出调试信息，启用后会减慢 GoZ 传输速度！",
+        name="Debug: Output",
+        description="Print debug info to the console. Slows down GoZ transfer when enabled!",
         default=False,
     )  # Default:False
 
     def draw_options(self, box):
         # GoB General Options
         box.use_property_split = True
-        box.label(text="GoB 通用选项", icon="PREFERENCES")
+        box.label(text=iface_("GoB General Options"), icon="PREFERENCES")
         col = box.column(align=False)
 
         utils.migrate_legacy_zbrush_exec(self)
@@ -562,7 +589,7 @@ class GoB_Preferences(AddonPreferences):
             utils.migrate_legacy_pixologic_path(self)
 
         paths_box = col.box()
-        paths_box.label(text="系统路径", icon="FILE_FOLDER")
+        paths_box.label(text=iface_("System Paths"), icon="FILE_FOLDER")
 
         windows_box = paths_box.box()
         windows_header = windows_box.row(align=True)
@@ -578,18 +605,20 @@ class GoB_Preferences(AddonPreferences):
         windows_header.label(text="Windows", translate=False)
         if self.show_windows_paths:
             windows_col = windows_box.column(align=True)
-            windows_col.prop(self, "use_pixologic_path", text="优先使用 Pixologic 安装版")
             windows_col.prop(
-                self, "zbrush_exec_windows", text="ZBrush 路径", translate=False
+                self, "use_pixologic_path", text=iface_("Prefer Pixologic installation")
             )
             windows_col.prop(
-                self, "project_path_windows", text="项目路径", translate=False
+                self, "zbrush_exec_windows", text=iface_("ZBrush Path"), translate=False
+            )
+            windows_col.prop(
+                self, "project_path_windows", text=iface_("Project Path"), translate=False
             )
             if self.custom_pixologoc_path:
                 windows_col.prop(
                     self,
                     "pixologoc_path_windows",
-                    text="Pixologic 公共路径",
+                    text=iface_("Pixologic Public Path"),
                     translate=False,
                 )
 
@@ -608,16 +637,16 @@ class GoB_Preferences(AddonPreferences):
         if self.show_macos_paths:
             macos_col = macos_box.column(align=True)
             macos_col.prop(
-                self, "zbrush_exec_macos", text="ZBrush 路径", translate=False
+                self, "zbrush_exec_macos", text=iface_("ZBrush Path"), translate=False
             )
             macos_col.prop(
-                self, "project_path_macos", text="项目路径", translate=False
+                self, "project_path_macos", text=iface_("Project Path"), translate=False
             )
             if self.custom_pixologoc_path:
                 macos_col.prop(
                     self,
                     "pixologoc_path_macos",
-                    text="Pixologic 公共路径",
+                    text=iface_("Pixologic Public Path"),
                     translate=False,
                 )
 
@@ -636,6 +665,7 @@ class GoB_Preferences(AddonPreferences):
             col.prop(self, "manual_scale")
         if self.use_scale == "ZUNITS":
             col.prop(self, "zbrush_scale")
+        col.prop(self, "show_topbar_buttons")
         col.prop(self, "show_button_text")
         col.prop(self, "flat_icons")
         # col.prop(self, 'texture_format')
@@ -644,7 +674,7 @@ class GoB_Preferences(AddonPreferences):
         # GoB Import Options
         box.use_property_split = True
         # box = layout.box()
-        box.label(text="GoB 导入选项", icon="IMPORT")
+        box.label(text=iface_("GoB Import Options"), icon="IMPORT")
         col = box.column(align=False)
         # box.prop(self, 'import_method') #TODO: disabled: some bugs when switching import method
         col.prop(self, "import_timer")
@@ -681,7 +711,7 @@ class GoB_Preferences(AddonPreferences):
     def draw_export(self, box):
         # GoB Export Options
         box.use_property_split = True
-        box.label(text="GoB 导出选项", icon="EXPORT")
+        box.label(text=iface_("GoB Export Options"), icon="EXPORT")
         col = box.column(align=False)
         col.prop(self, "export_modifiers")
         col.prop(self, "export_polygroups")
@@ -707,15 +737,30 @@ class GoB_Preferences(AddonPreferences):
         # GoB Troubleshooting
         box.use_property_split = True
         # box = layout.box()
-        box.label(text="GoB 故障排除", icon="QUESTION")
+        box.label(text=iface_("GoB Troubleshooting"), icon="QUESTION")
 
         if platform.system() == "Windows":
             icons = ui.preview_collections["main"]
             box.operator(
                 "gob.install_goz",
-                text="安装 GoZ",
+                text=iface_("Install GoZ"),
                 icon_value=icons["GOZ_SEND"].icon_id,
             )
+
+    def draw_author_box(self, layout):
+        """底部的作者与仓库链接，全部指向 xieqsei 的 GoB_Speed 仓库。"""
+
+        info_box = layout.box()
+        info_box.label(
+            text=f"{iface_('Author')}: {AUTHOR_NAMES}", icon="INFO"
+        )
+        link_row = info_box.row(align=True)
+        link_row.operator(
+            "wm.url_open", text="github.com/xieqsei/GoB_Speed", icon="URL"
+        ).url = REPOSITORY_URL
+        link_row.operator(
+            "wm.url_open", text=iface_("Report Issue"), icon="URL"
+        ).url = ISSUE_URL
 
     def draw(self, context):
 
@@ -740,3 +785,5 @@ class GoB_Preferences(AddonPreferences):
             self.draw_help(box)
         elif self.tabs == "DEBUG":
             self.draw_debug(box)
+
+        self.draw_author_box(layout)

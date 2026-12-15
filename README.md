@@ -1,9 +1,16 @@
-# Gob_Speed (GoB 分支版)
+# GoB_Speed (GoB 分支版)
 
 GoZ-alike tools for simple ZBrush<->Blender interchange.
 
-本仓库是 GoB 的 **Gob_Speed 分支**：版本号跟随上游主线，后缀 `-Speed` 标明分支身份
-（当前 `4.5.3-Speed`，基线上游 v4.5.3）。
+本仓库是 GoB 的 **GoB_Speed 分支**：主版本号跟随上游主线，副版本号记录本分支的修改次数
+（当前 `4.5.3-Speed.2`，基线上游 v4.5.3）。
+
+版本号规则：`<主版本>-Speed.<副版本>`
+
+* **主版本**（如 `4.5.3`）跟随上游 GoB 主线，上游发版后才更新
+* **副版本**（`Speed.N`）是本分支自己的修改序号，从 `1` 开始递增
+* 每次主版本跟随上游更新后，副版本重新从 `1` 开始计算
+* 例：`4.5.3-Speed.2` 表示基于上游 `4.5.3` 的第 2 次分支修改
 
 分支在保留上游全部功能的基础上额外提供：
 
@@ -39,13 +46,31 @@ You can transfer:
 
 
 ## Usage
-The addon adds two icons Import/Export to the top info panel:
-* By clicking on the Export icon, you export the selected mesh objects into ZBrush.
-* By clicking on the Import icon, you toggle autoloading mode. This will automatically load any models into blender that are exported from ZBrush via GoZ.
-* By clicking on the Manual icon, you execute a one time import of the most recent model exported from ZBrush via GoZ.
+
+**导入/导出按钮在主界面 3D 视图的 N 面板：**
+
+> 3D 视图 → 按 `N` 打开侧栏 → 顶部选项卡 `GoB` → `GoB_Speed` 面板
+
+同一组快捷按钮也会显示在 Blender 顶部信息栏右侧；如不需要，
+可在「编辑 → 偏好设置 → 插件 → GoB_Speed → 选项」中关闭「显示顶部按钮」。
+
+* **Export**：把所选网格对象导出到 ZBrush
+* **Auto（自动导入）**：开关自动导入，ZBrush 通过 GoZ 发出的模型会自动载入 Blender
+* **Import（手动导入）**：一次性导入最近一次从 ZBrush 发出的模型
+* **S导入**：向量化高速导入（分支增强功能）
+
+The addon adds Import/Export buttons to the **3D Viewport N-panel**
+(`N` sidebar → `GoB` tab → `GoB_Speed` panel), and also to the top info bar
+(the latter can be disabled in the add-on preferences).
 
 
 # Acknowledgements
 This script was originally written by user "Stunton" and posted [here on ZBrushCentral](http://www.zbrushcentral.com/showthread.php?127419-GoB-an-unofficial-GoZ-for-Blender).
 
 It was also [posted on Blender's wiki](https://en.blender.org/index.php/Extensions:2.6/Py/Scripts/Import-Export/GoB_ZBrush_import_export) in the Import/Export Addons category, with the author listed as "ODe".
+
+## 关联项目
+
+- 原版 GoB（上游项目）：<https://github.com/JoseConseco/GoB>
+- 原版 GoB 文档 Wiki：<https://github.com/JoseConseco/GoB/wiki>
+- 本分支 GoB_Speed：<https://github.com/xieqsei/GoB_Speed>

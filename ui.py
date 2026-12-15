@@ -27,9 +27,11 @@ preview_collections = {}
 
 
 def draw_goz_buttons(self, context):
-    """顶栏右侧的导出/导入按钮（上游 4.5.x 的 header 快捷入口，与本地面板并存）。"""
+    """顶栏右侧的导出/导入按钮（可在首选项关闭）。"""
 
     if context.region.alignment != 'RIGHT':
+        return
+    if not utils.prefs().show_topbar_buttons:
         return
     layout = self.layout
     row = layout.row(align=True)
@@ -46,7 +48,7 @@ def draw_goz_buttons(self, context):
 
     if utils.prefs().show_button_text:
         row.operator(operator="scene.gob_export_button",
-                     text="Export",
+                     text=iface_("Export"),
                      emboss=True,
                      icon_value=icons[icon_goz_send].icon_id)
 
@@ -64,7 +66,7 @@ def draw_goz_buttons(self, context):
                          icon_value=icons[icon_goz_disabled].icon_id).action = 'AUTO'
 
         row.operator(operator="scene.gob_import",
-                     text="Manual",
+                     text=iface_("Manual"),
                      emboss=True,
                      depress=False,
                      icon='IMPORT').action = 'MANUAL'
@@ -96,11 +98,11 @@ def draw_goz_buttons(self, context):
 
 
 class VIEW3D_PT_goB(Panel):
-    """GoB 操作面板，提供导出/导入到 ZBrush 的快捷按钮"""
+    """GoB_Speed 操作面板，提供导出/导入到 ZBrush 的快捷按钮"""
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
     bl_category = "GoB"
-    bl_label = "GoB"
+    bl_label = "GoB_Speed"
 
     def draw(self, context):
         layout = self.layout
@@ -119,7 +121,7 @@ class VIEW3D_PT_goB(Panel):
 
         # 导出到 ZBrush
         col.operator(operator="scene.gob_export_button",
-                     text="Export",
+                     text=iface_("Export"),
                      emboss=True,
                      icon_value=icons[icon_goz_send].icon_id)
 
@@ -139,39 +141,39 @@ class VIEW3D_PT_goB(Panel):
 
         # 手动导入
         col.operator(operator="scene.gob_import",
-                     text="Import",
+                     text=iface_("Import"),
                      emboss=True,
                      depress=False,
                      icon='IMPORT').action = 'MANUAL'
 
         # S导入：向量化高速导入（原版导入保持不变）
         col.operator(operator="scene.gob_s_import",
-                     text="S导入",
+                     text=iface_("S Import"),
                      emboss=True,
                      depress=False,
                      icon='MOD_DATA_TRANSFER')
 
         # S导入选项：“隐藏修改器 / 找回细分”均与覆盖无关，任何情况都可用
         box = layout.box()
-        box.label(text="s导入选项：")
+        box.label(text=iface_("S Import Options:"))
         opt_col = box.column(align=True)
-        opt_col.prop(context.scene, "gob_s_import_overwrite", text="导入覆盖")
-        opt_col.prop(context.scene, "gob_s_import_recover_multires", text="找回细分")
-        opt_col.prop(context.scene, "gob_s_import_hide_modifiers", text="隐藏修改器")
+        opt_col.prop(context.scene, "gob_s_import_overwrite", text=iface_("Import Overwrite"))
+        opt_col.prop(context.scene, "gob_s_import_recover_multires", text=iface_("Recover Subdivision"))
+        opt_col.prop(context.scene, "gob_s_import_hide_modifiers", text=iface_("Hide Modifiers"))
         
 
         # 独立命令：对当前选中对象找回 Multires 细分
         layout.operator(operator="scene.gob_s_recover_multires",
-                        text="找回细分",
+                        text=iface_("Recover Subdivision"),
                         icon='MOD_MULTIRES')
 
 
 class GoB_OT_export_button(Operator):
     bl_idname = "scene.gob_export_button"
     bl_label = "Export to ZBrush"
-    bl_description = "将所选对象导出到 ZBrush\n"\
-                        "左键：作为子工具\n"\
-                        "SHIFT/CTRL/ALT + 左键：作为工具"
+    bl_description = "Export selected objects to ZBrush\n"\
+                        "Left click: as a subtool\n"\
+                        "SHIFT/CTRL/ALT + Left click: as a tool"
     bl_options = {'INTERNAL'}
     
     @classmethod
@@ -187,13 +189,13 @@ class GoB_OT_export_button(Operator):
 
 class GOB_OT_Popup(Operator):
     bl_label = "GoB: Zbrush Path not found!"
-    bl_description ="在指定路径或默认安装目录中查找 ZBrush，"\
-                    "如果未找到，则提示用户手动输入路径"
+    bl_description ="Search for ZBrush at the given path or the default installation folder, "\
+                    "and ask the user to enter a path if not found"
     bl_idname = "gob.search_zbrush"
           
     def draw(self, context):        
-        self.layout.label(text='请在插件首选项中设置 ZBrush 路径', icon='COLORSET_01_VEC')
-        self.layout.label(text='        在插件首选项中设置 ZBrush 路径')
+        self.layout.label(text=iface_("Please set the ZBrush path in the add-on preferences"), icon='COLORSET_01_VEC')
+        self.layout.label(text="        " + iface_("Set the ZBrush path in the add-on preferences"))
 
     def open_addon_prefs(self, context):
         # Open the preferences window and show the add-on settings
