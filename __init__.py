@@ -30,20 +30,20 @@ from . import (gob_export,
                temp_data,
                ui)
 
-# 分支版本标识：分支名为 Gob_Speed，版本号 = 上游版本 + "-Speed" 后缀。
+# 分支版本标识：分支名为 GoB_Speed，版本号 = 上游版本 + "-Speed" 后缀。
 # manifest 里的 version 必须是纯 X.Y.Z，分支标识只体现在 bl_info 名称、
 # 版本字符串与面板/首选项显示上。
-BRANCH_NAME = "Gob_Speed"
+BRANCH_NAME = "GoB_Speed"
 BRANCH_TAG = "Speed"
 VERSION = (4, 5, 3)
 VERSION_STRING = f"{'.'.join(str(part) for part in VERSION)}-{BRANCH_TAG}"
 
 bl_info = {
-    "name": "Gob_Speed (GoB 分支版)",
+    "name": "GoB_Speed",
     "description": """GoB (for GoBlender) is an unofficial GoZ-like extension, providing a seamless bridge between ZBrush and Blender.
           Effortlessly transfer your models between ZBrush and Blender with a single click, streamlining your workflow and maximizing efficiency.""",
-    "author": "ODe, JoseConseco, Daniel Grauer (kromar), Jamie Phipps (Boozebeard) / Gob_Speed 分支",
-    "version": VERSION,
+    "author": "ODe, JoseConseco, Daniel Grauer (kromar), Jamie Phipps (Boozebeard) / GoB_Speed 分支",
+    "version": (4, 5, 3),
     "blender": (4, 00, 0),
     "location": "In the info header / 3D Viewport > Sidebar > GoB",
     "doc_url": "https://github.com/JoseConseco/GoB/wiki",

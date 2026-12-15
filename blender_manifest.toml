@@ -1,12 +1,12 @@
 # https://docs.blender.org/manual/en/dev/advanced/extensions/index.html
 schema_version = "1.0.0"
-id = "gob"
-name = "Gob_Speed (GoB 分支版)"
+id = "gob_speed"
+name = "GoB_Speed"
 # 版本号跟随上游主线（4.5.3）；manifest 的 version 只允许纯 X.Y.Z，
-# 分支标识 "-Speed" 体现在 utils.gob_version() 的版本字符串里（插件名用分支名 Gob_Speed）。
+# 分支标识 "-Speed" 体现在 utils.gob_version() 的版本字符串里（插件名用分支名 GoB_Speed）。
 version = "4.5.3"
-tagline = "ZBrush 与 Blender 桥接，Gob_Speed 分支版含 S导入与临时数据管理"
-maintainer = "Daniel Grauer (kromar), Jamie Phipps (Boozebeard) / Gob_Speed 分支"
+tagline = "ZBrush 与 Blender 桥接，GoB_Speed 分支含 S导入与临时数据管理"
+maintainer = "Daniel Grauer (kromar), Jamie Phipps (Boozebeard) / GoB_Speed 分支"
 type = "add-on"
 tags = ["Import-Export"]
 blender_version_min = "4.2.0"
